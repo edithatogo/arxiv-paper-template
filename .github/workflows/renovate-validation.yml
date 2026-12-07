@@ -1,0 +1,15 @@
+name: Validate Renovate configuration
+on:
+  pull_request:
+    paths: [renovate.json, .github/workflows/renovate-validation.yml]
+  push:
+    branches: [main]
+    paths: [renovate.json, .github/workflows/renovate-validation.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  renovate:
+    uses: edithatogo/renovate-config/.github/workflows/validate.yml@1625f6f5e8af9de00ca2ce9be929249a7dc6a3b1
+    with:
+      config-path: renovate.json
