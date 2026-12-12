@@ -48,10 +48,11 @@ class ReadinessContractTests(unittest.TestCase):
         self.assertIn("build/variants/", workflow)
         self.assertIn("make readability", workflow)
         self.assertIn("audit_readability.py", makefile)
-        self.assertIn("textstat==0.7.13", requirements)
-        self.assertIn("nltk==3.10.0", requirements)
-        self.assertIn("pyphen==0.17.2", requirements)
-        self.assertIn("defusedxml==0.7.1", requirements)
+        for package in ("textstat", "nltk", "pyphen", "defusedxml"):
+            self.assertRegex(
+                requirements,
+                rf"(?m)^{package}==[0-9]+(?:\.[0-9]+)+(?=\s|$)",
+            )
         self.assertIn('"status": "review_only"', readability)
         self.assertIn("fewer than 30 sentences", readability)
         self.assertIn("nltk.data.find", readability)

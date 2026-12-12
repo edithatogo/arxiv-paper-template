@@ -1,0 +1,18 @@
+# Optional preparation tools isolated in .venv-arxiv.
+# Core compilation has no Python package dependency.
+arxiv-collector==0.4.1
+arxiv-latex-cleaner==1.4.3
+# Keep cleaner runtime dependencies explicit.
+absl-py==2.5.1
+pillow==13.0.0
+pyyaml==6.0.4
+regex==2026.12.10
+textstat==0.7.13
+# Keep readability runtime dependencies explicit.
+nltk==3.10.4
+pyphen==0.19.0
+# uv pip sync treats this file as an exact environment, so pin NLTK's runtime set.
+click==8.5.1
+defusedxml==0.7.1
+joblib==1.6.0
+tqdm==4.70.1
