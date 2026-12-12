@@ -61,6 +61,19 @@ class ReadinessContractTests(unittest.TestCase):
         self.assertNotIn("pandoc", builder)
         self.assertNotIn("arxiv.org", builder)
 
+    def test_readability_report_survives_final_source_rebuild(self) -> None:
+        workflow = (ROOT / ".github/workflows/readiness.yml").read_text()
+        final_rebuild = workflow.rindex("python3 scripts/build_submission.py")
+        final_report = workflow.index("run: make readability-report")
+        upload = workflow.index("name: arxiv-source-package")
+        self.assertLess(final_rebuild, final_report)
+        self.assertLess(final_report, upload)
+        makefile = (ROOT / "Makefile").read_text()
+        report_recipe = makefile.split("\nreadability-report:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertNotIn("build_submission.py", report_recipe)
+        self.assertNotIn("arxiv-readiness", report_recipe)
+        self.assertIn("audit_readability.py", report_recipe)
+
     def test_readability_normalization_joins_line_break_hyphenation(self) -> None:
         readability = load_script("audit_readability")
         normalized = readability.normalize_text(

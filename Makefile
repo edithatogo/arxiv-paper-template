@@ -1,4 +1,4 @@
-.PHONY: setup setup-tools pdf arxiv-readiness arxiv-variants readability latex-lint pdf-audit test quality lint clean
+.PHONY: setup setup-tools pdf arxiv-readiness arxiv-variants readability readability-report latex-lint pdf-audit test quality lint clean
 
 setup:
 	git submodule update --init --recursive
@@ -18,6 +18,9 @@ arxiv-variants:
 	.venv-arxiv/bin/python scripts/prepare_variants.py
 
 readability: arxiv-readiness
+	$(MAKE) readability-report
+
+readability-report:
 	NLTK_DATA=.venv-arxiv/nltk_data .venv-arxiv/bin/python scripts/audit_readability.py build/arxiv/main.pdf build/arxiv/readability.json
 
 latex-lint:

@@ -61,8 +61,6 @@ jobs:
         run: python3 scripts/build_submission.py
       - name: Audit review PDF and final LaTeX log
         run: python3 scripts/audit_pdf.py build/arxiv/main.pdf build/arxiv/main.log
-      - name: Record review-only readability evidence
-        run: make readability
       - name: Rebuild to prove deterministic packaging
         run: |
           cp build/arxiv/arxiv-source.tar.gz /tmp/arxiv-source-first.tar.gz
@@ -70,6 +68,8 @@ jobs:
           cmp /tmp/arxiv-source-first.tar.gz build/arxiv/arxiv-source.tar.gz
       - name: Build and validate cleaner and collector variants
         run: make arxiv-variants
+      - name: Record review-only readability evidence
+        run: make readability-report
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arxiv-source-package
