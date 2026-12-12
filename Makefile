@@ -5,7 +5,7 @@ setup:
 
 setup-tools:
 	uv venv --allow-existing .venv-arxiv
-	uv pip sync --python .venv-arxiv/bin/python requirements-arxiv.txt
+	uv pip sync --require-hashes --python .venv-arxiv/bin/python requirements-arxiv.txt
 	NLTK_DATA=.venv-arxiv/nltk_data .venv-arxiv/bin/python -m nltk.downloader -d .venv-arxiv/nltk_data cmudict
 
 pdf:
