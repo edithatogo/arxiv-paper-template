@@ -28,6 +28,18 @@ def load_script(name: str):
 
 
 class ReadinessContractTests(unittest.TestCase):
+    def test_preparation_lock_matches_explicit_inputs(self) -> None:
+        locked = {
+            line.split("==", 1)[0].lower(): line.split("==", 1)[1].split()[0]
+            for line in (ROOT / "requirements-arxiv.txt").read_text().splitlines()
+            if "==" in line and not line.startswith("#")
+        }
+        for line in (ROOT / "requirements-arxiv.in").read_text().splitlines():
+            if "==" in line and not line.startswith("#"):
+                name, version = line.split("==", 1)
+                with self.subTest(package=name):
+                    self.assertEqual(locked.get(name.lower()), version)
+
     def test_pipeline_is_latex_first_non_submitting_and_hermetic(self) -> None:
         workflow = (ROOT / ".github/workflows/readiness.yml").read_text()
         makefile = (ROOT / "Makefile").read_text()

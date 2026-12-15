@@ -5,7 +5,7 @@ arxiv-latex-cleaner==1.4.3
 # Keep cleaner runtime dependencies explicit.
 absl-py==2.5.1
 pillow==13.0.0
-pyyaml==6.0.4
+pyyaml==6.0.5
 regex==2026.12.10
 textstat==0.7.13
 # Keep readability runtime dependencies explicit.
