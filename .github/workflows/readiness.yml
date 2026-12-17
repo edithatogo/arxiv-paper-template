@@ -121,14 +121,15 @@ jobs:
     outputs:
       coverage-source-sha: ${{ steps.validated-coverage.outputs.source-sha }}
       coverage-artifact-id: ${{ steps.coverage-report.outputs.artifact-id }}
-    env:
-      ARXIV_COVERAGE_SOURCE: ${{ github.workspace }}/scripts
-      ARXIV_COVERAGE_DATA: ${{ runner.temp }}/arxiv-python-measurement/.coverage
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
+      - name: Initialize coverage runtime paths
+        run: |
+          printf 'ARXIV_COVERAGE_SOURCE=%s/scripts\n' "$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          printf 'ARXIV_COVERAGE_DATA=%s/arxiv-python-measurement/.coverage\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

@@ -517,6 +517,37 @@ class CoverageWorkflowTests(unittest.TestCase):
         self.assertNotIn("pull_request.head.sha", self.producer)
         self.assertIn("if-no-files-found: error", self.producer)
 
+    def test_runner_paths_are_initialized_after_job_start(self):
+        # GitHub validates job-level env before assigning a runner. This caught
+        # the actual zero-job workflow failure even though YAML parsing passed.
+        job_env = r"(?m)^    env:\n((?: {6}[^\n]*\n| *\n)+)"
+        runner_expression = r"\$\{\{[^}]*\brunner(?:\.|\[)"
+        invalid = "    env:\n      ARXIV_COVERAGE_DATA: ${{ runner.temp }}/.coverage\n"
+        self.assertRegex(re.findall(job_env, invalid)[0], runner_expression)
+        for block in re.findall(job_env, self.workflow):
+            self.assertNotRegex(block, runner_expression)
+        initializer = self.producer.split(
+            "- name: Initialize coverage runtime paths\n", 1,
+        )[1].split("\n      - ", 1)[0]
+        self.assertIn('"$RUNNER_TEMP" >> "$GITHUB_ENV"', initializer)
+        self.assertIn('"$GITHUB_WORKSPACE" >> "$GITHUB_ENV"', initializer)
+        self.assertIn("ARXIV_COVERAGE_SOURCE=%s/scripts\\n", initializer)
+        self.assertIn("ARXIV_COVERAGE_DATA=%s/arxiv-python-measurement/.coverage\\n", initializer)
+        self.assertLess(self.producer.index("Initialize coverage runtime paths"),
+                        self.producer.index("Install isolated coverage tooling"))
+        output = self.root / "github-env"
+        output.write_text("EXISTING=kept\n")
+        workspace, temporary = self.root / "source with spaces", self.root / "runner temp"
+        subprocess.run(
+            ["bash", "-e", "-c", textwrap.dedent(initializer.split("run: |\n", 1)[1])],
+            check=True, capture_output=True, env={**os.environ, "GITHUB_ENV": str(output),
+                "GITHUB_WORKSPACE": str(workspace), "RUNNER_TEMP": str(temporary)},
+        )
+        self.assertEqual(output.read_text().splitlines(), [
+            "EXISTING=kept", f"ARXIV_COVERAGE_SOURCE={workspace}/scripts",
+            f"ARXIV_COVERAGE_DATA={temporary}/arxiv-python-measurement/.coverage",
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()
