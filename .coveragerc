@@ -1,0 +1,13 @@
+[run]
+branch = true
+parallel = true
+source_dirs =
+    ${ARXIV_COVERAGE_SOURCE-scripts}
+data_file = ${ARXIV_COVERAGE_DATA-.coverage}
+patch =
+    fork
+    _exit
+
+[report]
+include_namespace_packages = true
+show_missing = true
