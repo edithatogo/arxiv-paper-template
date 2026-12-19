@@ -6,7 +6,7 @@ arxiv-latex-cleaner==1.4.3
 absl-py==2.5.1
 pillow==13.0.0
 pyyaml==6.0.5
-regex==2026.12.10
+regex==2026.12.19
 textstat==0.7.13
 # Keep readability runtime dependencies explicit.
 nltk==3.10.4
