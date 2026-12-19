@@ -76,6 +76,34 @@ make test
 It exercises non-submission invariants, manifest validation, portable-path
 rejection, transformed-tree hygiene, and deterministic archive metadata.
 
+### Python tool coverage
+
+The readiness workflow measures the complete regression suite with a separate
+Python 3.15.3 interpreter and hash-locked coverage.py 7.18.0 tooling in
+`.venv-arxiv`. Its conditional startup hook also measures the child interpreter
+used by the portable-path rejection test. Every tracked Python file under
+`scripts/` remains in the report, including tools with no exercised statements.
+The coverage validator and its tests are outside this measurement scope.
+
+Before retaining an artifact, validation checks executable statement locations,
+line and branch totals, positive execution of the tested preparation tools,
+and the exact Git blob of every reported source file. It rebuilds the XML using
+repository-relative paths and records the tested commit and report digest.
+For pull requests this is the tested merge commit selected by checkout.
+
+An isolated job can publish that exact artifact to Codecov only after the
+Python coverage suite, both TeX Live builds, source package/PDF assurance, and
+semantic HTML assurance pass. It verifies the receipt and report digest again,
+has no repository checkout, and uses OIDC without a stored upload token. Fork
+pull requests and manual runs still produce local coverage artifacts; they do
+not receive the upload job. Provider processing must be confirmed separately
+for the measured commit before treating an upload as accepted coverage.
+
+This is coverage of the Python preparation tools. The canonical manuscript,
+LaTeX rendering, PDF assurance, readability review, citation review and human
+submission decisions retain their existing checks and boundaries. Coverage
+percentages do not certify scientific quality or manuscript readiness.
+
 ## Readability evidence
 
 After `make setup-tools`, generate the canonical PDF and a deterministic
