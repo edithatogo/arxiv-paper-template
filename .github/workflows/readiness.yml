@@ -24,7 +24,7 @@ jobs:
       contents: read
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -47,7 +47,7 @@ jobs:
       contents: read
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -94,7 +94,7 @@ jobs:
       contents: read
     steps:
       - name: Harden the runner (Audit all outbound calls)
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -111,3 +111,164 @@ jobs:
         with:
           name: semantic-html-preview
           path: build/html/
+
+  python-coverage:
+    name: Python tool coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      coverage-source-sha: ${{ steps.validated-coverage.outputs.source-sha }}
+      coverage-artifact-id: ${{ steps.coverage-report.outputs.artifact-id }}
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Initialize coverage runtime paths
+        run: |
+          printf 'ARXIV_COVERAGE_SOURCE=%s/scripts\n' "$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          printf 'ARXIV_COVERAGE_DATA=%s/arxiv-python-measurement/.coverage\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15.3'
+      - name: Install isolated coverage tooling
+        run: |
+          test ! -e .venv-arxiv
+          python -m venv --copies .venv-arxiv
+          .venv-arxiv/bin/python -m pip install --no-cache-dir --require-hashes -r tooling/coverage-requirements.txt
+          .venv-arxiv/bin/python - <<'PY'
+          from pathlib import Path
+          import sys
+          import sysconfig
+          if Path(sys.prefix).resolve() != Path('.venv-arxiv').resolve():
+              raise RuntimeError('coverage hook requires the isolated interpreter')
+          hook = Path(sysconfig.get_path('purelib')) / 'arxiv_coverage_startup.pth'
+          with hook.open('x', encoding='utf-8') as stream:
+              stream.write("import os; os.getenv('COVERAGE_PROCESS_START') and __import__('coverage').process_startup()\n")
+          PY
+          mkdir -p "$RUNNER_TEMP/arxiv-python-measurement" "$RUNNER_TEMP/arxiv-python-coverage"
+          .venv-arxiv/bin/python -m coverage erase
+      - name: Measure the complete Python regression suite and its subprocesses
+        env:
+          COVERAGE_PROCESS_START: ${{ github.workspace }}/.coveragerc
+        run: .venv-arxiv/bin/python -m unittest discover -s tests -v
+      - name: Bind and normalize authored-source coverage
+        id: validated-coverage
+        run: |
+          tested_sha=$(git rev-parse HEAD)
+          test "$tested_sha" = "$GITHUB_SHA"
+          git diff --no-ext-diff --no-textconv --quiet HEAD -- scripts
+          .venv-arxiv/bin/python -m coverage combine
+          .venv-arxiv/bin/python -m coverage xml -o "$RUNNER_TEMP/arxiv-python-measurement/raw-coverage.xml"
+          .venv-arxiv/bin/python .github/scripts/coverage_report.py \
+            --input "$RUNNER_TEMP/arxiv-python-measurement/raw-coverage.xml" \
+            --root "$GITHUB_WORKSPACE" \
+            --source-sha "$tested_sha" \
+            --required-covered-file scripts/build_submission.py \
+            --required-covered-file scripts/prepare_variants.py \
+            --required-covered-file scripts/validate_manifest.py \
+            --required-covered-file scripts/validate_arxiv.py \
+            --output "$RUNNER_TEMP/arxiv-python-coverage/coverage.xml" \
+            --receipt "$RUNNER_TEMP/arxiv-python-coverage/coverage-validation.json"
+          printf 'source-sha=%s\n' "$tested_sha" >> "$GITHUB_OUTPUT"
+      - name: Retain validated Python coverage and its source receipt
+        id: coverage-report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arxiv-python-coverage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/arxiv-python-coverage/coverage.xml
+            ${{ runner.temp }}/arxiv-python-coverage/coverage-validation.json
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-python-coverage:
+    name: Publish Python tool coverage
+    needs: [python-coverage, arxiv-texlive-matrix, readiness, semantic-html]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Download the producer's exact artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.python-coverage.outputs.coverage-artifact-id || '0' }}
+          path: ${{ runner.temp }}/arxiv-python-coverage
+          digest-mismatch: error
+      - name: Verify the artifact's measured commit and report digest
+        env:
+          COVERAGE_UPLOAD_DIR: ${{ runner.temp }}/arxiv-python-coverage
+          COVERAGE_SOURCE_SHA: ${{ needs.python-coverage.outputs.coverage-source-sha }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import stat
+
+          root = Path(os.environ['COVERAGE_UPLOAD_DIR'])
+          expected = os.environ['COVERAGE_SOURCE_SHA']
+          if not re.fullmatch(r'[0-9a-f]{40}', expected):
+              raise ValueError('invalid measured commit')
+          if root.resolve(strict=True) != root:
+              raise ValueError('linked artifact directory')
+          names = {'coverage.xml', 'coverage-validation.json'}
+          if {path.name for path in root.iterdir()} != names:
+              raise ValueError('unexpected artifact contents')
+          contents = {}
+          for name in sorted(names):
+              descriptor = os.open(root / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+              with os.fdopen(descriptor, 'rb') as stream:
+                  metadata = os.fstat(stream.fileno())
+                  if not stat.S_ISREG(metadata.st_mode) or not 0 < metadata.st_size <= 16 * 1024 * 1024:
+                      raise ValueError('invalid artifact file')
+                  contents[name] = stream.read(16 * 1024 * 1024 + 1)
+                  if len(contents[name]) != metadata.st_size:
+                      raise ValueError('artifact file changed')
+          receipt = json.loads(contents['coverage-validation.json'])
+          report = contents['coverage.xml']
+          if (receipt.get('status') != 'validated' or receipt.get('source_sha') != expected
+                  or receipt.get('tested_commit_tree_verified') is not True
+                  or receipt.get('complete_tested_source_inventory') is not True
+                  or receipt.get('coverage_sha256') != hashlib.sha256(report).hexdigest()
+                  or receipt.get('coverage_bytes') != len(report)):
+              raise ValueError('artifact does not bind the measured commit and report')
+          for field in ('file_count', 'lines_valid', 'lines_covered'):
+              if type(receipt.get(field)) is not int or receipt[field] <= 0:
+                  raise ValueError('artifact has no executed source')
+          PY
+      - name: Upload the exact validated report using OIDC
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          version: v11.3.2
+          use_oidc: true
+          files: ${{ runner.temp }}/arxiv-python-coverage/coverage.xml
+          disable_search: true
+          disable_file_fixes: true
+          disable_safe_directory: true
+          disable_telem: true
+          cleanup: true
+          plugins: noop
+          fail_ci_if_error: true
+          override_commit: ${{ needs.python-coverage.outputs.coverage-source-sha }}
+          override_branch: ${{ github.head_ref || github.ref_name }}
+          override_pr: ${{ github.event.pull_request.number || '' }}
+          slug: ${{ github.repository }}
+          flags: python-tools
