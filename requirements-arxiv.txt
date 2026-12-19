@@ -9,9 +9,9 @@ absl-py==2.5.1 \
 arxiv-collector==0.4.1 \
     --hash=sha256:14373fccbb4bfb6cadc73083c8c9cb516470faec787bff4eda783a293a5818ed
     # via -r requirements-arxiv.in
-arxiv-latex-cleaner==1.4.4 \
-    --hash=sha256:c2d6103413e80d402e8eb5c0a373918645eaa9dd250f840a3caea39b7bd7011a \
-    --hash=sha256:d345b3aca3aeec55c2df2a6a90b46970289aa331ffa541dedd421b7e91b457ee
+arxiv-latex-cleaner==1.4.5 \
+    --hash=sha256:18f7e03bc80e62ebb2d74a8be2681b132ae1cb47c3bab855de93768c65131573 \
+    --hash=sha256:9224c9cbde2c80c3b6b31f56712daae814dde15110c5c03f14609e3b10f671ae
     # via -r requirements-arxiv.in
 click==8.5.1 \
     --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37 \
